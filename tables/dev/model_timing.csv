@@ -1,0 +1,3 @@
+model,tuning_time_s,n_models_trained,final_fit_time_s
+Neural network,11.536943912506104,18,0.9519391059875488
+Polynomial (ridge),0.0308755839942023,16,0.0016338330024154
