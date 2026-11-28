@@ -52,7 +52,7 @@ N_JOBS = -1  # CV folds are run in parallel (one torch thread per worker)
 #   epochs_s2    : epochs per model in stage 2
 #   epochs_final : epochs for the final model fitted on the full training set
 # ----------------------------------------------------------------------------
-RUN_MODE = "dev"
+RUN_MODE = "full"
 SETTINGS = {
     "dev": dict(subset_frac=0.10, n_splits_s1=3, n_splits_s2=3, epochs_s1=10,
                 n_iter=4, top_k=2, epochs_s2=10, epochs_final=10),

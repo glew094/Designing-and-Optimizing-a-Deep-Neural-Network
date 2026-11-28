@@ -1,0 +1,13 @@
+config_id,fold,target,units,RMSE,NRMSE,epochs,best_epoch,fit_time_s
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",1,Specific Growth Rate [d^-1],d^-1,0.025794852266558123,0.39083109494785034,600,159,48.19307208061218
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",1,Specific Death Rate [d^-1],d^-1,0.0032482072132335666,0.29529156483941515,600,159,48.19307208061218
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",1,Specific Production Rate [pg cell^-1 d^-1],pg cell^-1 d^-1,2.487534765408568,0.44950031901130616,600,159,48.19307208061218
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",2,Specific Growth Rate [d^-1],d^-1,0.025895380777563523,0.3923542542055079,600,123,50.33785700798035
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",2,Specific Death Rate [d^-1],d^-1,0.003242431382059855,0.2702026151716546,600,123,50.33785700798035
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",2,Specific Production Rate [pg cell^-1 d^-1],pg cell^-1 d^-1,2.4474568998379422,0.4574472033714205,600,123,50.33785700798035
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",3,Specific Growth Rate [d^-1],d^-1,0.026132497351811158,0.3843014316442817,600,157,51.82434415817261
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",3,Specific Death Rate [d^-1],d^-1,0.003229216249795337,0.2935651136177579,600,157,51.82434415817261
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",3,Specific Production Rate [pg cell^-1 d^-1],pg cell^-1 d^-1,2.4281290255804096,0.457167150026907,600,157,51.82434415817261
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",4,Specific Growth Rate [d^-1],d^-1,0.026272701365189687,0.39212987112223413,600,263,50.9923939704895
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",4,Specific Death Rate [d^-1],d^-1,0.0032877158408370103,0.29888325825791007,600,263,50.9923939704895
+"hidden_layers=(128, 64, 32)|activation=sigmoid|learning_rate=0.003|batch_size=128|weight_decay=0.01",4,Specific Production Rate [pg cell^-1 d^-1],pg cell^-1 d^-1,2.399472668478196,0.46981695990566275,600,263,50.9923939704895
