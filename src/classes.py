@@ -1,150 +1,205 @@
-class BioprocessMonitor:
-    def __init__(self, filepath, ph_lims, temperature_lims):
-        """
-        Utility class used to monitor bioprocesses by
-        generating dashboards and summaries.
+# CLASSES
+# Define custom classes in this file.
 
-        Parameters
-        ----------
-        filepath : str
-            Input CSV dataset path.
-        ph_lims : tuple[float, float]
-            Lower and upper acceptable pH limits.
-        temperature_lims : tuple[float, float]
-            Lower and upper acceptable temperature limits.
-        """
+import copy
 
-    def extract_batch(self, batch_id):
-        """
-        Extracts data corresponding to a single batch.
+import numpy as np
+import torch
+from torch import nn
+from torch.utils.data import DataLoader, TensorDataset
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
 
-        Parameters
-        ----------
-        batch_id : int
-            Batch identifier.
 
-        Returns
-        -------
-        pandas.DataFrame
-            DataFrame containing only rows associated with
-            the requested batch.
-        """
+class FullyConnectedNeuralNetwork:
+    """
+    Fully connected neural network (PyTorch) with a scikit-learn-like API
+    (fit / predict), following the Unit 6 workflow.
 
-    def optimal_ph_mask(self, df_batch):
-        """
-        Determines whether each pH measurement falls within
-        the acceptable operating range.
+    Inputs and outputs are standardized separately. The loss is MSE on the
+    standardized targets so that no target dominates because of its scale.
+    The weights from the epoch with the lowest validation loss are restored.
+    """
 
-        Parameters
-        ----------
-        df_batch : pandas.DataFrame
-            Batch-specific DataFrame.
+    def __init__(self, hidden_layers=(32, 16), activation="relu",
+                 learning_rate=0.001, batch_size=32, weight_decay=0.01,
+                 epochs=100, valid_frac=0.2, random_state=0, verbose=False,
+                 n_threads=1):
+        self.hidden_layers = tuple(hidden_layers)
+        self.activation = activation
+        self.learning_rate = learning_rate
+        self.batch_size = batch_size
+        self.weight_decay = weight_decay
+        self.epochs = epochs
+        self.valid_frac = valid_frac
+        self.random_state = random_state
+        self.verbose = verbose
+        self.n_threads = n_threads
 
-        Returns
-        -------
-        array-like of bool
-            A mask whereby True indicates that the measurement
-            is within the acceptable operating range.
-        """
+        self.model = None
+        self.loss_fn = None
+        self.optimizer = None
+        self.scaler_x = None
+        self.scaler_y = None
+        self.history_ = []  # one dict per epoch (for learning curves)
+        self.best_epoch_ = None
 
-    def optimal_temperature_mask(self, df_batch):
-        """
-        Determines whether each temperature measurement falls
-        within the acceptable operating range.
+    # ------------------------------------------------------------------
+    def build_model(self, n_features, n_targets):
+        # Define the activation function
+        valid_activations = {"sigmoid": nn.Sigmoid, "tanh": nn.Tanh,
+                             "relu": nn.ReLU, "leakyrelu": nn.LeakyReLU}
+        nn_Activation = valid_activations[self.activation]
 
-        Parameters
-        ----------
-        df_batch : pandas.DataFrame
-            Batch-specific DataFrame.
+        seq_stack = []
+        n_nodes_in = n_features
 
-        Returns
-        -------
-        array-like of bool
-            A mask whereby True indicates that the measurement
-            is within the acceptable operating range.
-        """
+        # Add hidden layers with activation function
+        for n_nodes_out in self.hidden_layers:
+            seq_stack.append(nn.Linear(n_nodes_in, n_nodes_out))
+            seq_stack.append(nn_Activation())
+            n_nodes_in = n_nodes_out
 
-    def get_n_batches(self):
-        """
-        Determines the number of unique batches present
-        in the dataset.
+        # Output layer is linear because this is a regression model
+        seq_stack.append(nn.Linear(n_nodes_in, n_targets))
 
-        Returns
-        -------
-        int
-            Total number of distinct batch identifiers.
-        """
+        # Create the model
+        self.model = nn.Sequential(*seq_stack)
 
-    def export_dashboard(self, batch_id, filepath):
-        """
-        Creates and saves a dashboard figure for a single batch.
+        # Define the loss function
+        self.loss_fn = nn.MSELoss()
 
-        Parameters
-        ----------
-        batch_id : int
-            Batch identifier.
-        filepath : str
-            Output PNG image path.
+        # Initialize the optimizer
+        self.optimizer = torch.optim.AdamW(self.model.parameters(),
+                                           lr=self.learning_rate,
+                                           weight_decay=self.weight_decay)
 
-        Dashboard Requirements
-        ----------------------
-        Create a 2 × 2 figure containing:
+    def train_iteration(self, dataloader_train):
+        loss_sum = 0.0
+        n_samples = 0
 
-        Top-Left
-            Glucose, biomass, and product concentrations versus time.
-            - A different color and marker should be used for each substance.
+        # Switch the model to training mode
+        self.model.train()
 
-        Top-Right
-            Temperature versus time.
-            - Measurements within the acceptable temperature range
-              should be displayed as green circles.
-            - Measurements outside the acceptable temperature range
-              should be displayed as red X markers.
+        # Iterate over the batches created by the dataloader
+        for x_batch_train, y_batch_train in dataloader_train:
+            # Make a prediction on one batch
+            y_batch_pred = self.model(x_batch_train)
 
-        Bottom-Left
-            pH versus time.
-            - Measurements within the acceptable pH range
-              should be displayed as green circles.
-            - Measurements outside the acceptable pH range
-              should be displayed as red X markers.
+            # Calculate the loss of one batch
+            loss_batch = self.loss_fn(y_batch_pred, y_batch_train)
 
-        Bottom-Right
-            Dissolved oxygen versus time.
+            # Compute gradients and update network weights
+            loss_batch.backward()
+            self.optimizer.step()
+            self.optimizer.zero_grad()
 
-        Additional Requirements
-        -----------------------
-        - Use scatter plots.
-        - Add x-axis and y-axis labels.
-        - Add legends where appropriate.
-        - Apply consistent formatting across all subplots unless
-          indicated otherwise.
-        - Apply a tick spacing of 6 h on the x-axis for all subplots.
-        - Save the figure to the provided filepath.
-        - Close the figure after saving.
-        """
+            # Accumulate the batch losses
+            batch_size = x_batch_train.shape[0]
+            loss_sum += loss_batch.item() * batch_size
+            n_samples += batch_size
 
-    def export_summary(self, filepath):
-        """
-        Generates a batch summary table and exports it to a CSV file.
+        # Overall loss of this epoch
+        loss_train = loss_sum / n_samples
 
-        Parameters
-        ----------
-        filepath : str
-            Output CSV table path.
+        return loss_train
 
-        Summary Table Columns
-        ---------------------
-        batch_id
-            Batch identifier.
+    def valid_iteration(self, x_valid, y_valid):
+        # Switch the model to evaluation mode
+        self.model.eval()
 
-        ph_optimal_percent
-            Percentage of measurements in a batch within the
-            acceptable pH range, rounded to 2 decimal places.
+        # Disable gradient tracking during prediction
+        with torch.no_grad():
+            y_pred = self.model(x_valid)
+            loss = self.loss_fn(y_pred, y_valid)
 
-        temperature_optimal_percent
-            Percentage of measurements in a batch within the
-            acceptable temperature range, rounded to 2 decimal places.
+        # Convert PyTorch tensor to Python float
+        loss_valid = loss.item()
 
-        C_product_g_L^-1_final
-            Final product concentration for the batch.
-        """
+        return loss_valid
+
+    # ------------------------------------------------------------------
+    def fit(self, x, y):
+        torch.set_num_threads(self.n_threads)
+        torch.manual_seed(self.random_state)
+
+        x = np.asarray(x, dtype=float)
+        y = np.asarray(y, dtype=float)
+        if y.ndim == 1:
+            y = y.reshape(-1, 1)
+        n_features, n_targets = x.shape[1], y.shape[1]
+
+        # Step 1: Split into training and validation sets
+        x_train, x_valid, y_train, y_valid = train_test_split(
+            x, y, test_size=self.valid_frac, random_state=self.random_state)
+
+        # Step 2: Standardize inputs and outputs separately (fit on train only)
+        self.scaler_x = StandardScaler()
+        self.scaler_y = StandardScaler()
+        self.scaler_x.fit(x_train)
+        self.scaler_y.fit(y_train)
+        x_train = self.scaler_x.transform(x_train)
+        x_valid = self.scaler_x.transform(x_valid)
+        y_train = self.scaler_y.transform(y_train)
+        y_valid = self.scaler_y.transform(y_valid)
+
+        # Step 3: Convert NumPy arrays to PyTorch tensors
+        x_train = torch.tensor(x_train, dtype=torch.float32)
+        y_train = torch.tensor(y_train, dtype=torch.float32)
+        x_valid = torch.tensor(x_valid, dtype=torch.float32)
+        y_valid = torch.tensor(y_valid, dtype=torch.float32)
+
+        # Step 4: DataLoader shuffles and batches the training set each epoch
+        generator = torch.Generator().manual_seed(self.random_state)
+        dataset_train = TensorDataset(x_train, y_train)
+        dataloader_train = DataLoader(dataset_train, batch_size=self.batch_size,
+                                      shuffle=True, generator=generator)
+
+        # Step 5: Build the model and initialize the optimizer
+        self.build_model(n_features, n_targets)
+
+        # Step 6: Train for the specified number of epochs
+        best_loss_valid = None
+        best_model_state = None
+        self.history_ = []
+        for epoch in range(1, self.epochs + 1):
+            loss_train = self.train_iteration(dataloader_train)
+            loss_valid = self.valid_iteration(x_valid, y_valid)
+            self.history_.append({"epoch": epoch, "loss_train": loss_train,
+                                  "loss_valid": loss_valid})
+
+            # Save the model weights whenever validation loss improves
+            if (best_loss_valid is None) or (loss_valid < best_loss_valid):
+                best_loss_valid = loss_valid
+                best_model_state = copy.deepcopy(self.model.state_dict())
+                self.best_epoch_ = epoch
+
+            if self.verbose:
+                print(f"Epoch: {epoch:5d} | Loss (Train): {loss_train:10.3f} "
+                      f"| Loss (Valid): {loss_valid:10.3f}")
+
+        # Step 7: Recreate the model and restore the best-epoch weights
+        self.build_model(n_features, n_targets)
+        self.model.load_state_dict(best_model_state)
+
+        return self
+
+    def predict(self, x):
+        # Standardize the raw input data
+        x = self.scaler_x.transform(np.asarray(x, dtype=float))
+
+        # Convert the NumPy array to a PyTorch tensor
+        x = torch.tensor(x, dtype=torch.float32)
+
+        # Switch model to evaluation mode, disable gradient tracking
+        self.model.eval()
+        with torch.no_grad():
+            y_pred = self.model(x)
+
+        # Convert the PyTorch tensor to a NumPy array
+        y_pred = y_pred.numpy(force=True)
+
+        # Convert the standardized predictions back to the original target scale
+        y_pred = self.scaler_y.inverse_transform(y_pred)
+
+        return y_pred

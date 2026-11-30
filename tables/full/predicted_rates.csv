@@ -1,0 +1,2 @@
+Temperature [C],pH,Glucose [mM],Glutamine [mM],Lactate [mM],Ammonia [mM],Viable Cell Density [cells/mL],Specific Growth Rate [d^-1],Specific Death Rate [d^-1],Specific Production Rate [pg cell^-1 d^-1]
+37.0,7.1,20.0,3.0,10.0,2.0,2000000.0,0.18896875,0.028048178,11.88958
